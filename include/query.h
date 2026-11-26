@@ -18,7 +18,8 @@ typedef enum {
 typedef enum {
     PLAN_SCAN,
     PLAN_HASH,
-    PLAN_AVL
+    PLAN_AVL,
+    PLAN_BST
 } PlanKind;
 
 typedef struct {

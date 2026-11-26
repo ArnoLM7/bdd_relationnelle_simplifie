@@ -19,6 +19,7 @@ typedef struct {
 } Table;
 
 Table *create_table_struct(const char *name, const ColumnDef *cols, size_t ncols);
+Table *create_table_ext(const char *name, const ColumnDef *cols, size_t ncols, StorageKind storage);
 void free_table(Table *t);
 
 long insert_row(Table *t, const Value *values);

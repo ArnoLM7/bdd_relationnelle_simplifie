@@ -161,6 +161,8 @@ static int plan_score(const Table *t, const BoundPred *p, const Index **chosen)
 {
     const Index *h = table_find_index(t, p->col, INDEX_HASH);
     const Index *a = table_find_index(t, p->col, INDEX_AVL);
+    if (a == NULL)
+        a = table_find_index(t, p->col, INDEX_BST);
 
     if (p->op == OP_EQ && h != NULL) {
         *chosen = h;
@@ -195,19 +197,19 @@ static size_t choose_plan(const Table *t, const BoundPred *preds, size_t n, cons
     return best_i;
 }
 
-static int avl_candidates(const AvlIndex *a, const BoundPred *p, IdList *out)
+static int range_candidates(const Index *idx, const BoundPred *p, IdList *out)
 {
     switch (p->op) {
     case OP_LT:
-        return avl_range(a, NULL, 0, &p->v1, 0, out);
+        return index_range(idx, NULL, 0, &p->v1, 0, out);
     case OP_LE:
-        return avl_range(a, NULL, 0, &p->v1, 1, out);
+        return index_range(idx, NULL, 0, &p->v1, 1, out);
     case OP_GT:
-        return avl_range(a, &p->v1, 0, NULL, 0, out);
+        return index_range(idx, &p->v1, 0, NULL, 0, out);
     case OP_GE:
-        return avl_range(a, &p->v1, 1, NULL, 0, out);
+        return index_range(idx, &p->v1, 1, NULL, 0, out);
     case OP_BETWEEN:
-        return avl_range(a, &p->v1, 1, &p->v2, 1, out);
+        return index_range(idx, &p->v1, 1, &p->v2, 1, out);
     case OP_EQ:
     case OP_NE:
         break;
@@ -217,13 +219,18 @@ static int avl_candidates(const AvlIndex *a, const BoundPred *p, IdList *out)
 
 static int scan(const Table *t, const BoundPred *preds, size_t n, size_t limit, ResultSet *rs)
 {
-    size_t nrows = table_row_count(t);
-    for (size_t id = 0; id < nrows; id++) {
+    RowCursor cur;
+    rowstore_cursor(&t->rows, &cur);
+    const unsigned char *row;
+    size_t id = 0;
+
+    while ((row = rowstore_next(&cur)) != NULL) {
         if (limit > 0 && rs->count >= limit)
             break;
         rs->examined++;
-        if (match_all(get_row(t, id), preds, n, n) && result_push(rs, id) != 0)
+        if (match_all(row, preds, n, n) && result_push(rs, id) != 0)
             return -1;
+        id++;
     }
     return 0;
 }
@@ -249,12 +256,10 @@ static int index_lookup(const Table *t, const Index *idx, const BoundPred *preds
     const IdList *found = NULL;
     IdList range = { NULL, 0, 0 };
 
-    if (idx->kind == INDEX_HASH) {
-        found = hash_find(idx->impl.hash, &p->v1);
-    } else if (p->op == OP_EQ) {
-        found = avl_find(idx->impl.avl, &p->v1);
+    if (p->op == OP_EQ) {
+        found = index_find(idx, &p->v1);
     } else {
-        if (avl_candidates(idx->impl.avl, p, &range) != 0) {
+        if (range_candidates(idx, p, &range) != 0) {
             idlist_free(&range);
             return -1;
         }
@@ -299,7 +304,12 @@ ResultSet *select_values(const Table *t, const Predicate *preds, size_t npreds, 
         rs->plan = PLAN_SCAN;
         ret = scan(t, bound, npreds, limit, rs);
     } else {
-        rs->plan = idx->kind == INDEX_HASH ? PLAN_HASH : PLAN_AVL;
+        if (idx->kind == INDEX_HASH)
+            rs->plan = PLAN_HASH;
+        else if (idx->kind == INDEX_AVL)
+            rs->plan = PLAN_AVL;
+        else
+            rs->plan = PLAN_BST;
         rs->plan_col = idx->col;
         ret = index_lookup(t, idx, bound, npreds, chosen, limit, rs);
     }
@@ -329,6 +339,8 @@ const char *plan_name(PlanKind plan)
         return "index HASH";
     case PLAN_AVL:
         return "index AVL";
+    case PLAN_BST:
+        return "index BST";
     }
     return "?";
 }

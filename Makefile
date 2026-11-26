@@ -2,6 +2,7 @@ CC      = cc
 CFLAGS  = -Wall -Wextra -Wpedantic -std=c11 -O2 -Iinclude -MMD -MP
 BUILD   = build
 BIN     = bin
+RESULTS = results
 
 LIB_SRC = $(filter-out src/main.c,$(wildcard src/*.c))
 LIB_OBJ = $(LIB_SRC:src/%.c=$(BUILD)/%.o)
@@ -18,11 +19,21 @@ $(BUILD)/%.o: src/%.c | $(BUILD)
 $(BIN)/test_%: tests/test_%.c $(LIB_OBJ) | $(BIN)
 	$(CC) $(CFLAGS) -o $@ $^
 
+$(BIN)/bench: bench/bench.c $(LIB_OBJ) | $(BIN)
+	$(CC) $(CFLAGS) -o $@ $^
+
 test: $(TESTS)
 	@for t in $(TESTS); do ./$$t || exit 1; done
 
 run: $(BIN)/minidb
 	./$(BIN)/minidb
+
+bench: $(BIN)/bench
+	mkdir -p $(RESULTS)
+	./$(BIN)/bench $(RESULTS)
+
+plot:
+	python3 bench/plot.py $(RESULTS)
 
 $(BUILD) $(BIN):
 	mkdir -p $@
@@ -30,6 +41,6 @@ $(BUILD) $(BIN):
 clean:
 	rm -rf $(BUILD) $(BIN)
 
--include $(wildcard $(BUILD)/*.d)
+-include $(wildcard $(BUILD)/*.d) $(wildcard $(BIN)/*.d)
 
-.PHONY: all test run clean
+.PHONY: all test run bench plot clean

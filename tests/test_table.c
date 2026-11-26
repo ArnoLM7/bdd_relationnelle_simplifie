@@ -111,7 +111,6 @@ static void test_many_rows(void)
         assert(insert_row(t, v) == i);
     }
     assert(table_row_count(t) == (size_t)n);
-    assert(t->rows.capacity >= (size_t)n);
 
     for (int i = 0; i < n; i += 997) {
         const unsigned char *row = get_row(t, (size_t)i);

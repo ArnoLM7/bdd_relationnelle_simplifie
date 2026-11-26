@@ -55,8 +55,11 @@ static void print_rows(const Table *t, const size_t *ids, size_t nrows,
     fputs("|\n", out);
     print_separator(s, cols, ncols, out);
 
+    RowCursor cur;
+    rowstore_cursor(&t->rows, &cur);
+
     for (size_t r = 0; r < nrows; r++) {
-        const unsigned char *row = get_row(t, ids ? ids[r] : r);
+        const unsigned char *row = ids ? get_row(t, ids[r]) : rowstore_next(&cur);
         for (size_t i = 0; i < ncols; i++)
             print_cell(t, row, cols[i], out);
         fputs("|\n", out);

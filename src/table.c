@@ -7,7 +7,14 @@
 
 Table *create_table_struct(const char *name, const ColumnDef *cols, size_t ncols)
 {
+    return create_table_ext(name, cols, ncols, STORAGE_ARRAY);
+}
+
+Table *create_table_ext(const char *name, const ColumnDef *cols, size_t ncols, StorageKind storage)
+{
     if (name == NULL || name[0] == '\0' || strlen(name) >= MAX_NAME_LEN)
+        return NULL;
+    if (storage != STORAGE_ARRAY && storage != STORAGE_LIST)
         return NULL;
 
     Table *t = malloc(sizeof(*t));
@@ -21,7 +28,7 @@ Table *create_table_struct(const char *name, const ColumnDef *cols, size_t ncols
     }
 
     strcpy(t->name, name);
-    rowstore_init(&t->rows, t->schema->row_size);
+    rowstore_init(&t->rows, t->schema->row_size, storage);
     t->indexes = NULL;
     t->nindexes = 0;
     return t;
