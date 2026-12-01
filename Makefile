@@ -28,6 +28,9 @@ test: $(TESTS)
 run: $(BIN)/minidb
 	./$(BIN)/minidb
 
+demo: $(BIN)/minidb
+	./$(BIN)/minidb demo/scenario.txt
+
 bench: $(BIN)/bench
 	mkdir -p $(RESULTS)
 	./$(BIN)/bench $(RESULTS)
@@ -43,4 +46,4 @@ clean:
 
 -include $(wildcard $(BUILD)/*.d) $(wildcard $(BIN)/*.d)
 
-.PHONY: all test run bench plot clean
+.PHONY: all test run demo bench plot clean

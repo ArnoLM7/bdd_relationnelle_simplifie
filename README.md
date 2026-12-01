@@ -16,13 +16,31 @@ Le projet est écrit en **C11**, sans dépendance externe.
 ## 1. Compiler et lancer
 
 ```bash
-make            # compile la demo (bin/minidb)
-make run        # lance la demo
+make            # compile bin/minidb
+make run        # lance le terminal interactif (help pour les commandes)
+make demo       # rejoue le scenario demo/scenario.txt dans le terminal
 make test       # lance les 4 suites de tests
 make bench      # lance le benchmark, ecrit les CSV dans results/
 make plot       # trace les courbes PNG dans results/ (python3 + matplotlib)
 make clean
 ```
+
+`./bin/minidb --demo` lance l'ancienne démonstration écrite en C (sans saisie).
+
+### Le terminal interactif
+
+```
+minidb> create users id:int age:int score:float name:text(31)
+minidb> insert users 1 21 14.5 Alice
+minidb> index users age avl
+minidb> select name, age from users where age between 19 and 21 and score >= 12 limit 5
+minidb> gen big 1000000
+minidb> select * from big where key = 424242
+minidb> schema users
+minidb> tables
+```
+
+Chaque `select` affiche le résultat, le **plan choisi**, le **nombre de lignes examinées** et le **temps d'exécution**. Les commandes : `create`, `insert`, `gen`, `index`, `select`, `show`, `schema`, `tables`, `drop`, `help`, `quit`. On peut aussi passer un fichier de commandes : `./bin/minidb demo/scenario.txt`.
 
 Le benchmark complet dure environ 1 min 30. On peut lancer une seule expérience avec `./bin/bench results lookup` (au choix : `storage`, `lookup`, `range`, `build`, `insert`).
 
@@ -43,7 +61,9 @@ include/ src/
   index       create_index, interface commune aux 3 index
   query       select_values : predicats, choix du plan, filtrage, LIMIT
   display     affichage d'une table / d'un resultat, projection
-  main.c      demo
+  shell       terminal interactif : lecture et execution des commandes
+  main.c      point d'entree (terminal, fichier de commandes ou --demo)
+demo/         scenario.txt, scenario de demonstration
 tests/        test_table, test_query, test_index, test_variants
 bench/        bench.c (mesures) et plot.py (courbes)
 results/      CSV et graphiques produits par le benchmark

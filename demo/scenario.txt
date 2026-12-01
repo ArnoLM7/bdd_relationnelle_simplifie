@@ -1,0 +1,30 @@
+create users id:int age:int score:float name:text(31)
+insert users 1 21 14.5 Alice
+insert users 2 19 12.0 Bob
+insert users 3 23 16.25 Chloe
+insert users 4 20 9.75 David
+insert users 5 22 18.0 Emma
+insert users 6 20 11.5 Farid
+insert users 7 24 15.0 Gina
+schema users
+show users
+select * from users where name = Emma
+index users name hash
+index users age avl
+select * from users where name = Emma
+select * from users where age > 21
+select name, age, score from users where age between 19 and 21 and score >= 12
+insert users 8 20 17.0 Hugo
+select * from users where age = 20
+select * from users where score < 12
+select * from users where ville = Paris
+select * from users where age = vingt
+gen big 1000000
+select * from big where key = 424242
+index big key hash
+select * from big where key = 424242
+select * from big where key between 1000 and 1009
+index big key avl
+select * from big where key between 1000 and 1009
+select name, age from big where age = 30 and key < 5000 limit 5
+quit

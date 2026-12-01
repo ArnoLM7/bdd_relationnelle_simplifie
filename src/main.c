@@ -1,8 +1,10 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "display.h"
 #include "index.h"
 #include "query.h"
+#include "shell.h"
 #include "table.h"
 
 static void run_query(const Table *t, const char *title, const Predicate *preds, size_t npreds,
@@ -23,7 +25,7 @@ static void run_query(const Table *t, const char *title, const Predicate *preds,
     free_result(rs);
 }
 
-int main(void)
+static int run_demo(void)
 {
     ColumnDef cols[] = {
         { "id",    COL_INT,   0 },
@@ -89,4 +91,22 @@ int main(void)
 
     free_table(users);
     return 0;
+}
+
+int main(int argc, char **argv)
+{
+    if (argc > 1 && strcmp(argv[1], "--demo") == 0)
+        return run_demo();
+
+    if (argc > 1) {
+        FILE *f = fopen(argv[1], "r");
+        if (f == NULL) {
+            fprintf(stderr, "impossible d'ouvrir %s\n", argv[1]);
+            return 1;
+        }
+        int ret = run_shell(f);
+        fclose(f);
+        return ret;
+    }
+    return run_shell(stdin);
 }
